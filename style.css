@@ -186,3 +186,13 @@ td,.acquisition-table td:nth-child(2){background:#fff;border-color:#edf1ed}
 @media(max-height:650px) and (min-width:761px){.stats-line{margin:16px 0 20px}.topic-item{min-height:48px;padding-block:5px}.topics-list{gap:8px}}
 @media(max-height:650px) and (max-width:760px){.hero{padding-top:8px;padding-bottom:8px}.stats-line{margin:12px 0 14px}.topics-heading{margin-bottom:8px}.topics-list{gap:6px}.topic-item{min-height:46px;padding:4px 3px;gap:2px}#hero-search input{padding-block:8px}.metric strong{font-size:1.2rem}}
 
+
+/* Book publisher and booth opposite the title; publisher booths opposite the name. */
+.acquisition-card-details.has-location{display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;gap:14px}
+.acquisition-card-main{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;text-align:right}
+.acquisition-card-aside{display:flex;flex:0 1 auto;max-width:44%;min-width:0;flex-direction:column;align-items:flex-end;gap:4px;text-align:left;overflow-wrap:anywhere}
+.acquisition-card-publisher{font-size:.875rem;font-weight:500;line-height:1.45;color:var(--ink)}
+.acquisition-card-booth{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:5px;font-size:.8125rem;line-height:1.45;color:var(--muted)}
+.acquisition-card-booth bdi{color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:360px){.acquisition-card-details.has-location{gap:10px}.acquisition-card-aside{max-width:42%}}
+

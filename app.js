@@ -116,7 +116,28 @@ $('delete-acquisition').onclick=()=>{if(!acquisitionEditing)return;const {sheetN
 
 function mobileRecord(title,meta,details,action,label){const card=el('button',undefined,'mobile-record');card.type='button';card.setAttribute('aria-label',label);card.append(el('strong',title,'mobile-record-title'));if(meta)card.append(el('span',meta,'mobile-record-meta'));if(details)card.append(el('span',details,'mobile-record-details'));card.onclick=action;return card;}
 function renderMobileCatalog(){const list=$('catalog-mobile-list');list.replaceChildren(...filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE).map(r=>mobileRecord(clean(r.title),clean(r.author)||'مؤلف غير محدد',[clean(r.subject),clean(r.collection)].filter(Boolean).join(' · '),()=>openEdit(r.id),'تفاصيل المادة: '+clean(r.title))));if(!filtered.length)list.append(el('p','لا توجد نتائج تطابق بحثك.','empty'));}
-function renderMobileAcquisitions(rows,grid){const list=$('acquisition-mobile-list'),scroll=list.scrollTop;list.replaceChildren(...rows.map(item=>{const title=clean(item.values[grid.keyIndex]),author=grid.headers.indexOf('الكاتب'),publisher=grid.headers.indexOf('الدار'),meta=[author>=0?clean(item.values[author]):'',publisher>=0&&publisher!==grid.keyIndex?clean(item.values[publisher]):''].filter(Boolean).join(' · '),card=el('article',undefined,'mobile-record acquisition-card'),details=mobileRecord(title,meta,'',()=>openAcquisitionEdit(item.rowIndex),'تفاصيل المبحث: '+title),followup=el('div',undefined,'quick-followup'),sheetName=acquisitionSheet;details.classList.add('acquisition-card-details');followup.append(el('span','المتابعة'),followupControl(clean(item.values[0]),title,newValue=>{const aux=structuredClone(state.auxiliary);aux.find(s=>s.name===sheetName).rows[item.rowIndex][grid.followIndex]=newValue||null;commit(state.records,aux);}));card.append(details,followup);return card;}));if(!rows.length)list.append(el('p','لا توجد نتائج.','empty'));list.scrollTop=scroll;}
+function renderMobileAcquisitions(rows,grid){
+ const list=$('acquisition-mobile-list'),scroll=list.scrollTop;
+ list.replaceChildren(...rows.map(item=>{
+  const title=clean(item.values[grid.keyIndex]),author=grid.headers.indexOf('الكاتب'),publisher=grid.headers.indexOf('الدار'),boothIndex=grid.headers.indexOf('الجناح'),sheetName=acquisitionSheet;
+  const isBook=sheetName==='اقتناء - كتب',isPublisher=sheetName==='اقتناء - دور نشر';
+  const publisherName=publisher>=0&&publisher!==grid.keyIndex?clean(item.values[publisher]):'',booth=boothIndex>=0?clean(item.values[boothIndex]):'';
+  const meta=[author>=0?clean(item.values[author]):'',!isBook?publisherName:''].filter(Boolean).join(' · ');
+  const card=el('article',undefined,'mobile-record acquisition-card'),details=mobileRecord(title,meta,'',()=>openAcquisitionEdit(item.rowIndex),'تفاصيل المبحث: '+title),followup=el('div',undefined,'quick-followup');
+  details.classList.add('acquisition-card-details');
+  if((isBook&&(publisherName||booth))||(isPublisher&&booth)){
+   const main=el('span',undefined,'acquisition-card-main'),aside=el('span',undefined,'acquisition-card-aside');
+   main.append(...details.childNodes);
+   if(isBook&&publisherName)aside.append(el('span',publisherName,'acquisition-card-publisher'));
+   if(booth){const location=el('span',undefined,'acquisition-card-booth');location.append(el('span','الجناح'),el('bdi',booth));aside.append(location);}
+   details.replaceChildren(main,aside);details.classList.add('has-location');
+  }
+  followup.append(el('span','المتابعة'),followupControl(clean(item.values[0]),title,newValue=>{const aux=structuredClone(state.auxiliary);aux.find(s=>s.name===sheetName).rows[item.rowIndex][grid.followIndex]=newValue||null;commit(state.records,aux);}));
+  card.append(details,followup);return card;
+ }));
+ if(!rows.length)list.append(el('p','لا توجد نتائج.','empty'));
+ list.scrollTop=scroll;
+}
 function closeFollowupMenus(){}
 function followupControl(value,title,onChange){const group=el('div',undefined,'followup-control followup-chips');group.setAttribute('role','group');group.setAttribute('aria-label','المتابعة: '+title);let selected=value;const options=[...FOLLOWUP_OPTIONS];const update=()=>group.querySelectorAll('button').forEach(button=>{const active=parseFollowups(selected).includes(button.dataset.value);button.setAttribute('aria-pressed',String(active));button.querySelector('.followup-check').textContent=active?'✓':'';});options.forEach(option=>{const button=el('button',undefined,'followup-chip');button.type='button';button.dataset.value=option.label;button.dataset.tone=option.tone;button.setAttribute('aria-label',option.label+' — '+title);button.append(el('span',option.label+(option.legacy?' (سابقة)':'')),el('span','','followup-check'));button.onclick=()=>{const next=toggleFollowup(selected,option.label);try{onChange(next);selected=next;update();}catch(error){toast(error.message);}};group.append(button);});update();return group;}
 
@@ -153,3 +174,4 @@ try{const token=loadConnection();if(token)connectGitHub(token).catch(error=>sync
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&githubClient)checkGitHub();});window.addEventListener('pageshow',()=>{if(githubClient)checkGitHub();});
 
 installPullRefresh();
+
