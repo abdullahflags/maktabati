@@ -144,3 +144,19 @@
 }
 @media(max-height:520px){.hero-copy{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;padding-bottom:8px}}
 
+
+/* Approved photo-space draft: lower the content while keeping sections together. */
+:root{--library-photo-space:105px}
+.hero{padding-top:var(--library-photo-space);padding-bottom:20px;align-items:flex-start}
+.hero-copy,.has-digital-links .hero-copy{max-height:100%;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin}
+@media(max-width:760px){
+ :root{--library-photo-space:134px}
+ .hero,.has-digital-links .hero{padding-top:var(--library-photo-space);padding-bottom:18px}
+ .photograph{background-image:linear-gradient(to bottom,#fcfdfc00 15%,#fcfdfc72 34%,#fcfdfce8 50%,#fcfdfc 68%),url("library.webp");background-position:left top;background-size:auto 100%;background-repeat:no-repeat}
+}
+@media(max-height:820px) and (max-width:760px){:root{--library-photo-space:clamp(64px,13vh,110px)}}
+@media(max-height:650px) and (max-width:760px){:root{--library-photo-space:clamp(24px,8vh,50px)}.hero,.has-digital-links .hero{padding-bottom:10px}}
+@media(max-height:720px) and (min-width:761px){:root{--library-photo-space:48px}.hero{padding-bottom:12px}}
+body:has(.digital-site:nth-child(4)) .hero{padding-top:calc(var(--library-photo-space)*.6)}
+body:has(.digital-site:nth-child(7)) .hero{padding-top:min(32px,calc(var(--library-photo-space)*.25))}
+
