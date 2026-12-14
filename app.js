@@ -1,7 +1,7 @@
-import {ARCHIVABLE_SHEETS,libraryExtras,libraryContent,researchItem,researchNote,withResearchNote,archiveResearch,restoreResearch,nextCatalogId,catalogSeed,normalizeLibraryUrl,rekeyResearchNotes,siteIconSources} from './library-features.mjs?v=20261214-spacing';
-import {installPullRefresh} from './pull-refresh.mjs?v=20261214-spacing';
+import {ARCHIVABLE_SHEETS,libraryExtras,libraryContent,researchItem,researchNote,withResearchNote,archiveResearch,restoreResearch,nextCatalogId,catalogSeed,normalizeLibraryUrl,rekeyResearchNotes,siteIconSources} from './library-features.mjs?v=20261214-compact-final';
+import {installPullRefresh} from './pull-refresh.mjs?v=20261214-compact-final';
 import {rememberConnection,loadConnection,forgetConnection} from './github-connection.mjs?v=20261125-29';
-import {GitHubSync} from './github-sync.mjs?v=20261214-spacing';
+import {GitHubSync} from './github-sync.mjs?v=20261214-compact-final';
 import {ACQUISITIONS,acquisitionGrid,acquisitionBookCount,acquisitionChanges,FOLLOWUP_OPTIONS,parseFollowups,toggleFollowup} from './acquisitions.mjs?v=20261124-21';
 import {exportOriginalWorkbook,isOriginalLayout} from './template-export.mjs?v=20261124-18';
 import {FIELDS,clean,normalize,findRecords,stats,parseGrid,planMerge,matchesQuery} from './core.mjs?v=20261124-17';
@@ -168,7 +168,7 @@ function startResearchTransfer(sheetName,rowIndex){try{const seed=catalogSeed(st
 function resetDigitalForm(){digitalEditing=null;$('digital-form').reset();$('digital-form-title').textContent='إضافة مكتبة';$('digital-save').textContent='إضافة';$('digital-cancel').hidden=true;$('digital-error').textContent='';}
 function openDigitalLibraries(mode){resetDigitalForm();$('digital-dialog').dataset.mode=mode;renderDigitalLibraries();if(!$('digital-dialog').open)open('digital-dialog');if(mode==='add'){$('digital-cancel').hidden=false;$('digital-cancel').textContent='العودة للقائمة';$('digital-name').focus();}}
 function renderDigitalGrid(){
- const grid=$('digital-grid'),entries=state.digitalLibraries.slice(0,9);document.body.classList.toggle('has-digital-links',entries.length>0);grid.setAttribute('aria-label','المكتبات الرقمية، '+num(entries.length)+' من '+num(state.digitalLibraries.length));$('digital-home-empty').hidden=entries.length>0;
+ const grid=$('digital-grid'),entries=state.digitalLibraries.slice(0,8);document.body.classList.toggle('has-digital-links',entries.length>0);grid.setAttribute('aria-label','المكتبات الرقمية، '+num(entries.length)+' من '+num(state.digitalLibraries.length));$('digital-home-empty').hidden=entries.length>0;
  grid.replaceChildren(...entries.map(entry=>{
   const card=el('a',undefined,'digital-site'),picture=el('span',undefined,'digital-site-icon'),initial=el('span',undefined,'digital-site-initial'),image=el('img'),caption=el('span',entry.name,'digital-site-title');
   card.href=entry.url;card.target='_blank';card.rel='noopener noreferrer';card.referrerPolicy='no-referrer';card.setAttribute('aria-label',entry.name);card.title=entry.name;

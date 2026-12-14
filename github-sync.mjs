@@ -1,4 +1,4 @@
-import {validateExtras} from './library-features.mjs?v=20261214-spacing';
+import {validateExtras} from './library-features.mjs?v=20261214-compact-final';
 const ROOT='https://api.github.com/repos/abdullahflags/maktabati';
 const decode64=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),c=>c.charCodeAt(0));
 function encode64(bytes){let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(out);}

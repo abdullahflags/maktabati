@@ -144,19 +144,22 @@
 }
 @media(max-height:520px){.hero-copy{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;padding-bottom:8px}}
 
-
-/* Approved photo-space draft: lower the content while keeping sections together. */
-:root{--library-photo-space:155px}
+/* Approved compact draft: four shortcuts per row and a fixed upper photo space. */
+:root{--library-photo-space:150px}
 .hero{padding-top:var(--library-photo-space);padding-bottom:20px;align-items:flex-start}
 .hero-copy,.has-digital-links .hero-copy{max-height:100%;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin}
+.digital-site-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 5px}
+.digital-site{gap:5px;padding:5px 2px}
+.digital-site-icon{width:34px;height:34px}
+.digital-site-image{width:29px;height:29px}
+.digital-site-initial svg{width:27px;height:27px}
+.digital-site-title{font-size:.75rem;line-height:1.25;min-height:2.5em;-webkit-line-clamp:2}
 @media(max-width:760px){
- :root{--library-photo-space:194px}
+ :root{--library-photo-space:190px}
  .hero,.has-digital-links .hero{padding-top:var(--library-photo-space);padding-bottom:18px}
- .photograph{background-image:linear-gradient(to bottom,#fcfdfc00 15%,#fcfdfc72 34%,#fcfdfce8 50%,#fcfdfc 68%),url("library.webp");background-position:left top;background-size:auto 100%;background-repeat:no-repeat}
+ .photograph{background-image:linear-gradient(to bottom,#fcfdfc00 20%,#fcfdfc72 40%,#fcfdfce8 57%,#fcfdfc 73%),url("library.webp");background-position:left top;background-size:auto 100%;background-repeat:no-repeat}
+ .home-digital-section{margin-top:14px;padding-top:10px}
 }
-@media(max-height:820px) and (max-width:760px){:root{--library-photo-space:clamp(96px,18vh,158px)}}
-@media(max-height:650px) and (max-width:760px){:root{--library-photo-space:clamp(48px,13vh,84px)}.hero,.has-digital-links .hero{padding-bottom:10px}}
-@media(max-height:720px) and (min-width:761px){:root{--library-photo-space:90px}.hero{padding-bottom:12px}}
-body:has(.digital-site:nth-child(4)) .hero{padding-top:calc(var(--library-photo-space)*.6)}
-body:has(.digital-site:nth-child(7)) .hero{padding-top:min(32px,calc(var(--library-photo-space)*.25))}
-
+@media(max-height:650px) and (max-width:760px){:root{--library-photo-space:clamp(90px,18vh,120px)}.hero,.has-digital-links .hero{padding-bottom:10px}}
+@media(max-height:520px) and (min-width:761px){:root{--library-photo-space:100px}.hero{padding-bottom:10px}}
+@media(max-width:360px){.digital-site-title{font-size:.6875rem}}
