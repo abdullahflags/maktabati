@@ -1,0 +1,39 @@
+/* Inline notes, reversible archive and digital library links. */
+.research-note-editor{width:100%;padding:10px 12px;border-top:1px solid var(--line);background:var(--soft);border-radius:0 0 12px 12px;box-sizing:border-box}
+.research-note-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:.875rem}
+.research-note-editor textarea{display:block;box-sizing:border-box;width:100%;min-height:100px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:1rem;line-height:1.65;background:var(--paper);color:var(--ink)}
+.research-note-editor textarea:focus{outline:2px solid var(--green);outline-offset:1px}
+.research-note-status{display:block;font-size:.8125rem;color:var(--muted);margin-top:4px}
+.research-note-close{border:0;background:transparent;padding:3px 5px;font-size:.8125rem}
+.research-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:3px 8px;border-top:1px solid var(--line)}
+.research-actions .icon-button{width:36px;height:36px;padding:8px}
+.research-actions .icon-button svg{width:19px;height:19px}
+.acquisition-table .research-actions{flex-direction:column;gap:2px;border:0;padding:0}
+.acquisition-table .research-note-editor{margin-top:7px;padding:8px 0;background:transparent}
+.acquisition-table .research-note-editor textarea{min-height:120px}
+.research-restore{font-size:.8125rem;padding:5px 10px;border-radius:10px;white-space:normal;line-height:1.5}
+.acquisition-card-details:disabled{opacity:1;cursor:default}
+.archived-reason{font-size:.8125rem;color:var(--green)}
+#research-archive[aria-pressed=true]{color:var(--green);background:var(--soft)}
+.research-archive-count{position:absolute;top:0;right:0;min-width:17px;border-radius:9px;padding:0 3px;font-size:.6875rem;line-height:17px;color:var(--green);background:var(--soft);font-variant-numeric:tabular-nums}
+#research-archive-count[hidden],#acquisition-add[hidden],#digital-cancel[hidden]{display:none!important}
+.digital-entry{display:flex;align-items:center;gap:10px;width:100%;flex-shrink:0;margin-top:16px;padding:9px 12px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:right;color:var(--ink);font-size:.875rem}
+.digital-entry>svg{width:20px;height:20px;color:var(--green)}
+.digital-entry small{color:var(--muted);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.digital-entry .digital-chevron{margin-inline-start:auto;width:15px;height:15px;color:var(--muted)}
+.digital-entry:hover{background:transparent!important;color:var(--green)}
+.digital-list{display:flex;flex-direction:column;gap:8px;max-height:36dvh;overflow-y:auto;min-height:0}
+.digital-item{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:9px 0}
+.digital-library-link{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;padding-block:4px}
+.digital-library-link strong{font-size:1rem;font-weight:500;color:var(--green);overflow-wrap:anywhere}
+.digital-library-link small{font-size:.8125rem;color:var(--muted);overflow-wrap:anywhere}
+.digital-item-actions{display:flex;flex-shrink:0;gap:1px}
+.digital-item-actions .icon-button{width:36px;height:40px;padding:8px}
+.digital-form{display:flex;flex-direction:column;gap:10px;padding-top:14px}
+.digital-form h3{margin:0 0 2px;font-size:1rem;font-weight:550}
+.digital-form .field input{width:100%;font-size:1rem}
+.digital-form .form-actions{margin-top:0}
+.digital-form .error:empty{display:none}
+#digital-list .empty{font-size:.875rem;padding:16px 0;text-align:right}
+@media(max-width:760px){.digital-entry{margin-top:12px;padding:8px 5px;min-height:38px}.acquisition-dialog .dialog-heading h2{font-size:clamp(1.0625rem,4.4vw,1.4rem)}.acquisition-dialog .dialog-heading>.dialog-actions{gap:0}.acquisition-dialog .dialog-heading>.dialog-actions .icon-button{width:36px;height:40px;padding:8px}}
+@media(max-height:650px){.digital-entry{margin-top:7px;padding-block:5px;min-height:33px}}

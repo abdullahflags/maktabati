@@ -1,7 +1,8 @@
+import {validateExtras} from './library-features.mjs?v=20261214-features';
 const ROOT='https://api.github.com/repos/abdullahflags/maktabati';
 const decode64=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),c=>c.charCodeAt(0));
 function encode64(bytes){let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(out);}
-export function parseLibraryScript(script){const match=script.match(/^\s*window\.LIBRARY_DATA\s*=\s*([\s\S]*?)\s*;?\s*$/);if(!match)throw Error('ملف بيانات GitHub غير صالح.');const data=JSON.parse(match[1]);if(!Array.isArray(data.records)||!Array.isArray(data.auxiliary)||!data.records.every(r=>r&&String(r.id??'').trim()&&String(r.title??'').trim())||new Set(data.records.map(r=>String(r.id).trim())).size!==data.records.length)throw Error('بيانات GitHub غير مكتملة.');return data;}
+export function parseLibraryScript(script){const match=script.match(/^\s*window\.LIBRARY_DATA\s*=\s*([\s\S]*?)\s*;?\s*$/);if(!match)throw Error('ملف بيانات GitHub غير صالح.');const data=JSON.parse(match[1]);if(!Array.isArray(data.records)||!Array.isArray(data.auxiliary)||!data.records.every(r=>r&&String(r.id??'').trim()&&String(r.title??'').trim())||new Set(data.records.map(r=>String(r.id).trim())).size!==data.records.length)throw Error('بيانات GitHub غير مكتملة.');return validateExtras(data);}
 export function libraryScript(data){return 'window.LIBRARY_DATA = '+JSON.stringify(data).replace(/</g,'\\u003c')+';\n';}
 export class GitHubSync {
  constructor(token,{fetcher=(...args)=>globalThis.fetch(...args)}={}){this.token=token;this.fetcher=fetcher;}
@@ -10,3 +11,4 @@ export class GitHubSync {
  async template(sha){const blob=await this.api('/git/blobs/'+sha);return decode64(blob.content);}
  async push({expectedSha,data,workbook}){const current=await this.read();if(current.dataSha!==expectedSha){const error=Error('توجد تعديلات من جهاز آخر. راجع النسختين قبل الرفع.');error.conflict=true;error.remote=current;throw error;}const dataBlob=await this.api('/git/blobs',{method:'POST',body:{content:libraryScript(data),encoding:'utf-8'}}),templateBlob=await this.api('/git/blobs',{method:'POST',body:{content:encode64(workbook),encoding:'base64'}}),tree=await this.api('/git/trees',{method:'POST',body:{base_tree:current.tree,tree:[{path:'data.js',mode:'100644',type:'blob',sha:dataBlob.sha},{path:'original-library.xlsx',mode:'100644',type:'blob',sha:templateBlob.sha}]}}),commit=await this.api('/git/commits',{method:'POST',body:{message:'Sync library changes',tree:tree.sha,parents:[current.head]}});await this.api('/git/refs/heads/main',{method:'PATCH',body:{sha:commit.sha,force:false}});return {dataSha:dataBlob.sha,templateSha:templateBlob.sha,head:commit.sha};}
 }
+
