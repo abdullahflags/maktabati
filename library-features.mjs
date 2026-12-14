@@ -43,3 +43,4 @@ export function restoreResearch(library,id){
 }
 export function nextCatalogId(records){let id=Math.max(0,...records.map(r=>Number(clean(r.id))).filter(Number.isSafeInteger))+1;const ids=new Set(records.map(r=>normalize(r.id)));while(ids.has(String(id)))id++;return String(id);}
 export function catalogSeed(library,sheetName,rowIndex){if(sheetName!=='اقتناء - كتب')throw Error('النقل للفهرس متاح للكتب فقط.');const {grid,item}=researchItem(library,sheetName,rowIndex),get=label=>{const i=grid.headers.indexOf(label);return i<0?'':clean(item.values[i]);};return {material:'كتاب',title:get('الكتاب'),author:get('الكاتب'),publisher:get('الدار'),notes:researchNote(library,sheetName,rowIndex),researchOrigin:{sheetName,headers:[...grid.headers],values:structuredClone(item.values)}};}
+

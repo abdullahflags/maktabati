@@ -1,7 +1,7 @@
-import {ARCHIVABLE_SHEETS,libraryExtras,libraryContent,researchItem,researchNote,withResearchNote,archiveResearch,restoreResearch,nextCatalogId,catalogSeed,normalizeLibraryUrl,rekeyResearchNotes} from './library-features.mjs?v=20261214-features';
+import {ARCHIVABLE_SHEETS,libraryExtras,libraryContent,researchItem,researchNote,withResearchNote,archiveResearch,restoreResearch,nextCatalogId,catalogSeed,normalizeLibraryUrl,rekeyResearchNotes} from './library-features.mjs?v=20261214-grid';
 import {installPullRefresh} from './pull-refresh.mjs?v=20261125-32';
 import {rememberConnection,loadConnection,forgetConnection} from './github-connection.mjs?v=20261125-29';
-import {GitHubSync} from './github-sync.mjs?v=20261214-features';
+import {GitHubSync} from './github-sync.mjs?v=20261214-grid';
 import {ACQUISITIONS,acquisitionGrid,acquisitionBookCount,acquisitionChanges,FOLLOWUP_OPTIONS,parseFollowups,toggleFollowup} from './acquisitions.mjs?v=20261124-21';
 import {exportOriginalWorkbook,isOriginalLayout} from './template-export.mjs?v=20261124-18';
 import {FIELDS,clean,normalize,findRecords,stats,parseGrid,planMerge,matchesQuery} from './core.mjs?v=20261124-17';
@@ -99,16 +99,16 @@ function renderAcquisitions(){
  const rows=items.filter(r=>matchesQuery([...r.values,r.archiveEntry?.note||(!r.archiveEntry?researchNote(state,acquisitionSheet,r.rowIndex):'')],q)&&(!acquisitionStatus||(acquisitionStatus==='__blank'?!clean(r.values[0]):parseFollowups(r.values[0]).includes(acquisitionStatus))));
  $('acquisition-add').hidden=acquisitionArchived;$('research-archive').setAttribute('aria-pressed',String(acquisitionArchived));$('research-archive').setAttribute('aria-label',acquisitionArchived?'العودة إلى المباحث':'أرشيف المباحث');$('research-archive').dataset.tip=acquisitionArchived?'العودة إلى المباحث':'أرشيف المباحث';$('research-archive-count').textContent=num(state.researchArchive.length);$('research-archive-count').hidden=!state.researchArchive.length;
  $('acquisition-count').textContent=(acquisitionArchived?'الأرشيف · ':'')+(ACQUISITIONS.find(d=>d[0]===acquisitionSheet)?.[1]||'')+' · '+num(rows.length);
- const header=el('tr');grid.headers.forEach((t,i)=>{header.append(el('th',t));if(i===0)header.append(el('th','تعديل'))});$('acquisition-head').replaceChildren(header);const body=$('acquisition-body');body.replaceChildren();
+ const header=el('tr');grid.headers.forEach(t=>header.append(el('th',t)));$('acquisition-head').replaceChildren(header);const body=$('acquisition-body');body.replaceChildren();
  for(const item of rows){
   const row=el('tr'),sheetName=acquisitionSheet;
   item.values.forEach((value,i)=>{
    const cell=el('td');
-   if(i===0){cell.append(researchFollowup(item,grid,sheetName));const editor=researchNoteEditor(item,grid,sheetName);if(editor)cell.append(editor);}
+   if(i===0){cell.append(researchFollowupHeading(item,grid,sheetName),researchFollowup(item,grid,sheetName));const editor=researchNoteEditor(item,grid,sheetName);if(editor)cell.append(editor);}
    else if(/^https?:\/\//.test(clean(value))){const link=el('a','فتح الرابط');link.href=clean(value);link.target='_blank';link.rel='noopener noreferrer';cell.append(link);}
    else cell.textContent=clean(value)||'—';
    row.append(cell);
-   if(i===0){const actions=el('td');actions.append(researchActions(item,grid,sheetName));row.append(actions);}
+   
   });body.append(row);
  }
  renderMobileAcquisitions(rows,grid);$('acquisition-empty').hidden=rows.length>0;
@@ -134,15 +134,18 @@ function openResearchNote(sheetName,rowIndex){
   if(!parseFollowups(item.values[0]).includes('أضيفت ملاحظة')){const aux=structuredClone(state.auxiliary);aux.find(s=>s.name===sheet.name).rows[rowIndex][grid.followIndex]=toggleFollowup(item.values[0],'أضيفت ملاحظة');commit(state.records,aux);}else renderAcquisitions();focusResearchNote(key);
  }catch(error){toast(error.message);}
 }
+function toggleResearchNote(item,sheetName){const key=item.archiveEntry?'archive:'+item.archiveEntry.id:noteKey(sheetName,item.rowIndex);if(expandedNotes.has(key)){expandedNotes.delete(key);renderAcquisitions();return;}if(item.archiveEntry){expandedNotes.add(key);renderAcquisitions();}else openResearchNote(sheetName,item.rowIndex);}
+function researchFollowupHeading(item,grid,sheetName){const heading=el('div',undefined,'research-followup-heading');heading.append(el('span','المتابعة'),researchActions(item,grid,sheetName));return heading;}
 function researchFollowup(item,grid,sheetName){
- const group=followupControl(clean(item.values[0]),clean(item.values[grid.keyIndex]),newValue=>{const aux=structuredClone(state.auxiliary);aux.find(s=>s.name===sheetName).rows[item.rowIndex][grid.followIndex]=newValue||null;commit(state.records,aux);},item.archiveEntry?null:()=>openResearchNote(sheetName,item.rowIndex));
- if(item.archiveEntry)group.querySelectorAll('button').forEach(b=>b.disabled=true);return group;
+ const group=followupControl(clean(item.values[0]),clean(item.values[grid.keyIndex]),newValue=>{const aux=structuredClone(state.auxiliary);aux.find(s=>s.name===sheetName).rows[item.rowIndex][grid.followIndex]=newValue||null;commit(state.records,aux);},()=>toggleResearchNote(item,sheetName));
+ const noteButton=[...group.querySelectorAll('button')].find(b=>b.dataset.value==='أضيفت ملاحظة'),key=item.archiveEntry?'archive:'+item.archiveEntry.id:noteKey(sheetName,item.rowIndex);if(noteButton){noteButton.setAttribute('aria-expanded',String(expandedNotes.has(key)));noteButton.title=expandedNotes.has(key)?'طي الملاحظة':'فتح الملاحظة';}if(item.archiveEntry)group.querySelectorAll('button').forEach(b=>b.disabled=b!==noteButton||!clean(item.archiveEntry.note));return group;
 }
 function researchNoteEditor(item,grid,sheetName){
- const archived=item.archiveEntry,key=noteKey(sheetName,item.rowIndex);if(archived?!clean(archived.note):!expandedNotes.has(key))return null;
+ const archived=item.archiveEntry,key=archived?'archive:'+archived.id:noteKey(sheetName,item.rowIndex);if(!expandedNotes.has(key)||(archived&&!clean(archived.note)))return null;
  const box=el('div',undefined,'research-note-editor'),heading=el('div',undefined,'research-note-heading'),label=el('label','الملاحظة'),input=el('textarea'),status=el('small',archived?'':'تُحفظ تلقائيًا','research-note-status');
  input.id='research-note-'+(archived?archived.id:sheetName+'-'+item.rowIndex)+'-'+Math.random().toString(36).slice(2,8);label.htmlFor=input.id;input.rows=3;input.placeholder='اكتب ملاحظتك هنا…';input.dataset.noteKey=key;input.value=archived?archived.note:researchNote(state,sheetName,item.rowIndex);input.readOnly=Boolean(archived);status.setAttribute('role','status');status.setAttribute('aria-live','polite');heading.append(label);
- if(!archived){const close=el('button','إغلاق','text-link research-note-close');close.type='button';close.onclick=()=>{expandedNotes.delete(key);renderAcquisitions();};heading.append(close);
+ const close=el('button','طي الملاحظة','text-link research-note-close');close.type='button';close.onclick=()=>{expandedNotes.delete(key);renderAcquisitions();};heading.append(close);
+ if(!archived){
   let beforeTyping=null;input.oninput=()=>{try{beforeTyping||=structuredClone(state);const next=withResearchNote(state,sheetName,item.rowIndex,input.value);commitLibrary(next,{render:false});undoSnapshot=beforeTyping;status.textContent='حُفظت الملاحظة';input.removeAttribute('aria-invalid');}catch(error){status.textContent=error.message;input.setAttribute('aria-invalid','true');}};input.onblur=()=>{beforeTyping=null;};
  }
  box.append(heading,input,status);return box;
@@ -151,23 +154,39 @@ function researchAction(label,iconName,handler){const button=el('button',undefin
 function researchActions(item,grid,sheetName){
  const group=el('div',undefined,'research-actions'),title=clean(item.values[grid.keyIndex]);
  if(item.archiveEntry){const restore=el('button','استعادة إلى المباحث','research-restore');restore.type='button';restore.onclick=()=>{try{commitLibrary(restoreResearch(state,item.archiveEntry.id));}catch(error){toast(error.message);}};group.append(restore);return group;}
- group.append(researchAction('تعديل '+title,'edit',()=>openAcquisitionEdit(item.rowIndex)));
- if(sheetName==='اقتناء - كتب')group.append(researchAction('نقل إلى الفهرس: '+title,'book',()=>startResearchTransfer(sheetName,item.rowIndex)));
- if(ARCHIVABLE_SHEETS.includes(sheetName))group.append(researchAction('أرشفة '+title,'files',()=>{try{expandedNotes.delete(noteKey(sheetName,item.rowIndex));commitLibrary(archiveResearch(state,sheetName,item.rowIndex,{id:crypto.randomUUID()}));}catch(error){toast(error.message);}}));
- return group;
+ const more=el('button','⋯','icon-button research-more');more.type='button';more.setAttribute('aria-label','خيارات المبحث: '+title);more.setAttribute('aria-haspopup','dialog');more.title='خيارات المبحث';
+ more.onclick=()=>{
+  $('research-actions-title').textContent=title;const list=$('research-actions-list');list.replaceChildren();
+  const add=(label,iconName,action)=>{const button=el('button',undefined,'research-action-choice');button.type='button';button.append(icon(iconName),el('span',label));button.onclick=()=>{$('research-actions-dialog').close();try{action();}catch(error){toast(error.message);}};list.append(button);};
+  add('تعديل','edit',()=>openAcquisitionEdit(item.rowIndex));
+  if(sheetName==='اقتناء - كتب')add('نقل إلى الفهرس','book',()=>startResearchTransfer(sheetName,item.rowIndex));
+  if(ARCHIVABLE_SHEETS.includes(sheetName))add('أرشفة','files',()=>{const current=researchItem(state,sheetName,item.rowIndex);if(clean(current.item.values[current.grid.keyIndex])!==title)throw Error('تغيّر المبحث؛ افتح خياراته من القائمة مجددًا.');expandedNotes.delete(noteKey(sheetName,item.rowIndex));commitLibrary(archiveResearch(state,sheetName,item.rowIndex,{id:crypto.randomUUID()}));});
+  open('research-actions-dialog');
+ };group.append(more);return group;
 }
 function startResearchTransfer(sheetName,rowIndex){try{const seed=catalogSeed(state,sheetName,rowIndex),title=seed.title;openEdit(null,seed);transferSource={sheetName,rowIndex,title,seed};$('edit-title').textContent='نقل الكتاب إلى الفهرس';}catch(error){toast(error.message);}}
 function resetDigitalForm(){digitalEditing=null;$('digital-form').reset();$('digital-form-title').textContent='إضافة مكتبة';$('digital-save').textContent='إضافة';$('digital-cancel').hidden=true;$('digital-error').textContent='';}
+function openDigitalLibraries(mode){resetDigitalForm();$('digital-dialog').dataset.mode=mode;renderDigitalLibraries();if(!$('digital-dialog').open)open('digital-dialog');if(mode==='add'){$('digital-cancel').hidden=false;$('digital-cancel').textContent='العودة للقائمة';$('digital-name').focus();}}
+function renderDigitalGrid(){
+ const grid=$('digital-grid'),entries=state.digitalLibraries.slice(0,9);document.body.classList.toggle('has-digital-links',entries.length>0);grid.setAttribute('aria-label','المكتبات الرقمية، '+num(entries.length)+' من '+num(state.digitalLibraries.length));$('digital-home-empty').hidden=entries.length>0;
+ grid.replaceChildren(...entries.map(entry=>{
+  const card=el('a',undefined,'digital-site'),picture=el('span',undefined,'digital-site-icon'),initial=el('span',clean(entry.name).charAt(0),'digital-site-initial'),image=el('img'),caption=el('span',entry.name,'digital-site-title');
+  card.href=entry.url;card.target='_blank';card.rel='noopener noreferrer';card.referrerPolicy='no-referrer';card.setAttribute('aria-label',entry.name);card.title=entry.name;
+  const origin=new URL(entry.url).origin,sources=[origin+'/apple-touch-icon.png',origin+'/favicon.ico'];let attempt=0;image.className='digital-site-image';image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.style.opacity='0';image.onload=()=>{image.style.opacity='1';initial.hidden=true;};image.onerror=()=>{attempt++;if(attempt<sources.length)image.src=sources[attempt];else{image.hidden=true;initial.hidden=false;}};image.src=sources[0];picture.append(initial,image);card.append(picture,caption);return card;
+ }));
+}
 function renderDigitalLibraries(){
- $('digital-count').textContent=num(state.digitalLibraries.length);const list=$('digital-list');
+ renderDigitalGrid();$('digital-count').textContent=num(state.digitalLibraries.length);const list=$('digital-list');
  list.replaceChildren(...state.digitalLibraries.map(entry=>{
   const row=el('div',undefined,'digital-item'),link=el('a',undefined,'digital-library-link'),actions=el('div',undefined,'digital-item-actions');link.href=entry.url;link.target='_blank';link.rel='noopener noreferrer';link.append(el('strong',entry.name),el('small',new URL(entry.url).hostname));
-  actions.append(researchAction('تعديل '+entry.name,'edit',()=>{digitalEditing=entry.id;$('digital-form-title').textContent='تعديل المكتبة';$('digital-save').textContent='حفظ التعديل';$('digital-cancel').hidden=false;$('digital-name').value=entry.name;$('digital-url').value=entry.url;$('digital-error').textContent='';$('digital-name').focus();}),researchAction('حذف '+entry.name,'close',()=>{if(!confirm('حذف رابط «'+entry.name+'»؟'))return;try{commitLibrary({...state,digitalLibraries:state.digitalLibraries.filter(e=>e.id!==entry.id)});if(digitalEditing===entry.id)resetDigitalForm();}catch(error){$('digital-error').textContent=error.message;}}));row.append(link,actions);return row;
+  actions.append(researchAction('تعديل '+entry.name,'edit',()=>{digitalEditing=entry.id;$('digital-dialog').dataset.mode='edit';$('digital-form-title').textContent='تعديل المكتبة';$('digital-save').textContent='حفظ التعديل';$('digital-cancel').hidden=false;$('digital-name').value=entry.name;$('digital-url').value=entry.url;$('digital-error').textContent='';$('digital-name').focus();}),researchAction('حذف '+entry.name,'close',()=>{if(!confirm('حذف رابط «'+entry.name+'»؟'))return;try{commitLibrary({...state,digitalLibraries:state.digitalLibraries.filter(e=>e.id!==entry.id)});if(digitalEditing===entry.id)resetDigitalForm();}catch(error){$('digital-error').textContent=error.message;}}));row.append(link,actions);return row;
  }));if(!state.digitalLibraries.length)list.append(el('p','أضف اسم المكتبة الرقمية ورابطها للوصول إليها بسهولة.','empty'));
 }
-$('digital-open').onclick=()=>{resetDigitalForm();renderDigitalLibraries();open('digital-dialog');};
-$('digital-cancel').onclick=resetDigitalForm;
-$('digital-form').onsubmit=event=>{event.preventDefault();try{const name=clean($('digital-name').value),url=normalizeLibraryUrl($('digital-url').value);if(!name)throw Error('أدخل اسم الجهة.');if(state.digitalLibraries.some(e=>e.id!==digitalEditing&&e.url===url))throw Error('هذا الرابط موجود في القائمة بالفعل.');const entry={id:digitalEditing||crypto.randomUUID(),name,url},entries=digitalEditing?state.digitalLibraries.map(e=>e.id===digitalEditing?entry:e):[...state.digitalLibraries,entry];commitLibrary({...state,digitalLibraries:entries});resetDigitalForm();}catch(error){$('digital-error').textContent=error.message;}};
+$('digital-open').onclick=()=>openDigitalLibraries('list');
+$('digital-add').onclick=() =>openDigitalLibraries('add');
+$('digital-dialog-add').onclick=()=>openDigitalLibraries('add');
+$('digital-cancel').onclick=()=>{resetDigitalForm();$('digital-dialog').dataset.mode='list';};
+$('digital-form').onsubmit=event=>{event.preventDefault();try{const name=clean($('digital-name').value),url=normalizeLibraryUrl($('digital-url').value);if(!name)throw Error('أدخل اسم الجهة.');if(state.digitalLibraries.some(e=>e.id!==digitalEditing&&e.url===url))throw Error('هذا الرابط موجود في القائمة بالفعل.');const entry={id:digitalEditing||crypto.randomUUID(),name,url},entries=digitalEditing?state.digitalLibraries.map(e=>e.id===digitalEditing?entry:e):[...state.digitalLibraries,entry];commitLibrary({...state,digitalLibraries:entries});resetDigitalForm();$('digital-dialog').dataset.mode='list';}catch(error){$('digital-error').textContent=error.message;}};
 
 refresh();if(saved&&saved.dirty&&saved.baseVersion!==source.version&&!restoringConnection)open('source-dialog');
 
@@ -193,8 +212,8 @@ function renderMobileAcquisitions(rows,grid){
    details.replaceChildren(main,aside);details.classList.add('has-location');
   }
   if(item.archiveEntry){details.disabled=true;if(item.archiveEntry.reason==='catalogued')details.append(el('span','نُقل إلى الفهرس','archived-reason'));}
-  followup.append(el('span','المتابعة'),researchFollowup(item,grid,sheetName));
-  card.append(details,followup);const note=researchNoteEditor(item,grid,sheetName);if(note)card.append(note);card.append(researchActions(item,grid,sheetName));return card;
+  followup.append(researchFollowupHeading(item,grid,sheetName),researchFollowup(item,grid,sheetName));
+  card.append(details,followup);const note=researchNoteEditor(item,grid,sheetName);if(note)card.append(note);return card;
  }));
  if(!rows.length)list.append(el('p','لا توجد نتائج.','empty'));
  list.scrollTop=scroll;
@@ -209,7 +228,7 @@ function sameLibrary(a,b){return JSON.stringify(libraryContent(a))===JSON.string
 function showSyncConflict(remote){githubConflict=remote;$('sync-conflict').hidden=false;$('sync-conflict-summary').textContent='هذا الجهاز: '+num(state.records.length)+' مادة و'+num(researchCount())+' مبحث. GitHub: '+num(remote.data.records.length)+' مادة و'+num(ACQUISITIONS.reduce((n,[name])=>n+acquisitionGrid(remote.data.auxiliary.find(s=>s.name===name)).items.length,0))+' مبحث.';syncMessage('تحتاج المزامنة إلى مراجعة النسختين');if(!$('sync-dialog').open)open('sync-dialog');}
 async function acceptRemote(remote){const started=JSON.stringify([libraryContent(state),state.updated]);const bytes=await githubClient.template(remote.templateSha),templateId=await saveTemplate(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));if(started!==JSON.stringify([libraryContent(state),state.updated])){showSyncConflict(remote);return;}localStorage.setItem(BACKUP,JSON.stringify(state));const previous=structuredClone(state),next={...state,...libraryExtras(remote.data),records:remote.data.records,auxiliary:remote.data.auxiliary,followupOptions:remote.data.followupOptions||[],baseVersion:remote.data.version,templateId,dirty:false,updated:remote.data.sourceDate,cloudBaseSha:remote.dataSha};localStorage.setItem(KEY,JSON.stringify(next));undoSnapshot=previous;state=next;githubRemote=remote;githubConflict=null;$('sync-conflict').hidden=true;if($('source-dialog').open)$('source-dialog').close();refresh();showSaveStatus();syncMessage('المكتبة متزامنة مع GitHub');}
 function handleGitHubFailure(error){if(error.status===401){forgetConnection();githubClient=null;githubConflict=null;clearTimeout(githubTimer);$('sync-connect-form').hidden=false;$('sync-connected').hidden=true;$('sync-conflict').hidden=true;syncMessage('انتهى إذن GitHub أو أصبح غير صالح. أعد الربط؛ تعديلاتك محفوظة على الجهاز.');return;}syncMessage(error.message);}
-async function checkGitHub(){if(!githubClient||githubBusy||githubConflict||document.activeElement?.closest('.research-note-editor,#digital-form,#edit-form,#acquisition-edit-form'))return false;githubBusy=true;try{syncMessage('جارٍ التحقق من GitHub…');const remote=await githubClient.read();githubRemote=remote;if(sameLibrary(state,remote.data)){state={...state,cloudBaseSha:remote.dataSha,baseVersion:remote.data.version,dirty:false};localStorage.setItem(KEY,JSON.stringify(state));syncMessage('المزامنة التلقائية مفعّلة — المكتبة محدّثة');}else if(!state.dirty){await acceptRemote(remote);}else if(state.cloudBaseSha===remote.dataSha){syncMessage('توجد تعديلات جاهزة للرفع تلقائيًا');scheduleGitHubSync();}else showSyncConflict(remote);return true;}catch(error){handleGitHubFailure(error);return false;}finally{githubBusy=false;}}
+async function checkGitHub(){if(!githubClient||githubBusy||githubConflict||document.activeElement?.closest('.research-note-editor,#digital-form,#edit-form,#acquisition-edit-form,#research-actions-dialog'))return false;githubBusy=true;try{syncMessage('جارٍ التحقق من GitHub…');const remote=await githubClient.read();githubRemote=remote;if(sameLibrary(state,remote.data)){state={...state,cloudBaseSha:remote.dataSha,baseVersion:remote.data.version,dirty:false};localStorage.setItem(KEY,JSON.stringify(state));syncMessage('المزامنة التلقائية مفعّلة — المكتبة محدّثة');}else if(!state.dirty){await acceptRemote(remote);}else if(state.cloudBaseSha===remote.dataSha){syncMessage('توجد تعديلات جاهزة للرفع تلقائيًا');scheduleGitHubSync();}else showSyncConflict(remote);return true;}catch(error){handleGitHubFailure(error);return false;}finally{githubBusy=false;}}
 
 function scheduleGitHubSync(){if(!githubClient||githubConflict)return;clearTimeout(githubTimer);syncMessage('حُفظت محليًا؛ في انتظار المزامنة');githubTimer=setTimeout(pushGitHub,2500);}
 async function pushGitHub(){if(!githubClient||githubConflict)return;if(githubBusy){githubTimer=setTimeout(pushGitHub,1200);return;}if(!state.dirty){await checkGitHub();return;}githubBusy=true;const snapshot=structuredClone(state);try{syncMessage('جارٍ حفظ التعديلات في GitHub…');if(!snapshot.cloudBaseSha)throw Error('راجع نسخة GitHub أولًا قبل الرفع.');const [X,Zip,bytes]=await Promise.all([xlsx(),zipLibrary(),templateBytes()]),workbook=await exportOriginalWorkbook(bytes,snapshot.records,{XLSX:X,JSZip:Zip,auxiliary:snapshot.auxiliary}),payload={...libraryExtras(snapshot),schemaVersion:2,version:'synced-'+Date.now()+'-'+crypto.randomUUID(),sourceName:source.sourceName,sourceDate:new Date().toISOString(),records:snapshot.records,auxiliary:snapshot.auxiliary,followupOptions:snapshot.followupOptions||[]},result=await githubClient.push({expectedSha:snapshot.cloudBaseSha,data:payload,workbook:workbook.bytes});githubRemote={...result,data:payload};const unchanged=state.updated===snapshot.updated&&sameLibrary(state,snapshot);state={...state,cloudBaseSha:result.dataSha,...(unchanged?{dirty:false,baseVersion:payload.version}:{})};localStorage.setItem(KEY,JSON.stringify(state));syncMessage(unchanged?'تمت المزامنة مع GitHub':'توجد تعديلات أخرى جاهزة للمزامنة');if(!unchanged)scheduleGitHubSync();}catch(error){if(error.conflict)showSyncConflict(error.remote);else if(error.status===409||error.status===422){const remote=await githubClient.read();showSyncConflict(remote);}else handleGitHubFailure(error);}finally{githubBusy=false;}}
@@ -235,5 +254,6 @@ try{const token=loadConnection();if(token)connectGitHub(token).catch(error=>sync
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&githubClient)checkGitHub();});window.addEventListener('pageshow',()=>{if(githubClient)checkGitHub();});
 
 installPullRefresh();
+
 
 
