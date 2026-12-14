@@ -44,3 +44,13 @@ export function restoreResearch(library,id){
 export function nextCatalogId(records){let id=Math.max(0,...records.map(r=>Number(clean(r.id))).filter(Number.isSafeInteger))+1;const ids=new Set(records.map(r=>normalize(r.id)));while(ids.has(String(id)))id++;return String(id);}
 export function catalogSeed(library,sheetName,rowIndex){if(sheetName!=='اقتناء - كتب')throw Error('النقل للفهرس متاح للكتب فقط.');const {grid,item}=researchItem(library,sheetName,rowIndex),get=label=>{const i=grid.headers.indexOf(label);return i<0?'':clean(item.values[i]);};return {material:'كتاب',title:get('الكتاب'),author:get('الكاتب'),publisher:get('الدار'),notes:researchNote(library,sheetName,rowIndex),researchOrigin:{sheetName,headers:[...grid.headers],values:structuredClone(item.values)}};}
 
+
+
+// The exact tab icon published by Riwaq, recolored without changing its shape.
+const RIWAQ_TAB_ICON="data:image/svg+xml,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='#171717'/>\n<path d='M12 56 V30 C12 19 21 12 32 7 C43 12 52 19 52 30 V56 Z' fill='none' stroke='#ffffff' stroke-width='6' stroke-linejoin='round'/><rect x='19' y='30' width='7' height='20' rx='1.2' fill='#ffffff'/><rect x='28' y='24' width='7' height='26' rx='1.2' fill='#ffffff'/><rect x='39' y='31' width='7' height='19' rx='1.2' fill='#ffffff' transform='rotate(-12 39 50)'/></svg>");
+export function siteIconSources(value){
+ const url=new URL(value),origin=url.origin,sources=[];
+ if(url.hostname==='riwaqalkutub.com'||url.hostname.endsWith('.riwaqalkutub.com'))sources.push(RIWAQ_TAB_ICON,origin+'/static/favicon.svg');
+ sources.push(origin+'/favicon.svg',origin+'/favicon.ico',origin+'/icon.svg',origin+'/static/favicon.svg',origin+'/apple-touch-icon.png');
+ return [...new Set(sources)];
+}

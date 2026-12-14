@@ -1,7 +1,7 @@
-import {ARCHIVABLE_SHEETS,libraryExtras,libraryContent,researchItem,researchNote,withResearchNote,archiveResearch,restoreResearch,nextCatalogId,catalogSeed,normalizeLibraryUrl,rekeyResearchNotes} from './library-features.mjs?v=20261214-grid';
-import {installPullRefresh} from './pull-refresh.mjs?v=20261125-32';
+import {ARCHIVABLE_SHEETS,libraryExtras,libraryContent,researchItem,researchNote,withResearchNote,archiveResearch,restoreResearch,nextCatalogId,catalogSeed,normalizeLibraryUrl,rekeyResearchNotes,siteIconSources} from './library-features.mjs?v=20261214-spacing';
+import {installPullRefresh} from './pull-refresh.mjs?v=20261214-spacing';
 import {rememberConnection,loadConnection,forgetConnection} from './github-connection.mjs?v=20261125-29';
-import {GitHubSync} from './github-sync.mjs?v=20261214-grid';
+import {GitHubSync} from './github-sync.mjs?v=20261214-spacing';
 import {ACQUISITIONS,acquisitionGrid,acquisitionBookCount,acquisitionChanges,FOLLOWUP_OPTIONS,parseFollowups,toggleFollowup} from './acquisitions.mjs?v=20261124-21';
 import {exportOriginalWorkbook,isOriginalLayout} from './template-export.mjs?v=20261124-18';
 import {FIELDS,clean,normalize,findRecords,stats,parseGrid,planMerge,matchesQuery} from './core.mjs?v=20261124-17';
@@ -170,9 +170,9 @@ function openDigitalLibraries(mode){resetDigitalForm();$('digital-dialog').datas
 function renderDigitalGrid(){
  const grid=$('digital-grid'),entries=state.digitalLibraries.slice(0,9);document.body.classList.toggle('has-digital-links',entries.length>0);grid.setAttribute('aria-label','المكتبات الرقمية، '+num(entries.length)+' من '+num(state.digitalLibraries.length));$('digital-home-empty').hidden=entries.length>0;
  grid.replaceChildren(...entries.map(entry=>{
-  const card=el('a',undefined,'digital-site'),picture=el('span',undefined,'digital-site-icon'),initial=el('span',clean(entry.name).charAt(0),'digital-site-initial'),image=el('img'),caption=el('span',entry.name,'digital-site-title');
+  const card=el('a',undefined,'digital-site'),picture=el('span',undefined,'digital-site-icon'),initial=el('span',undefined,'digital-site-initial'),image=el('img'),caption=el('span',entry.name,'digital-site-title');
   card.href=entry.url;card.target='_blank';card.rel='noopener noreferrer';card.referrerPolicy='no-referrer';card.setAttribute('aria-label',entry.name);card.title=entry.name;
-  const origin=new URL(entry.url).origin,sources=[origin+'/apple-touch-icon.png',origin+'/favicon.ico'];let attempt=0;image.className='digital-site-image';image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.style.opacity='0';image.onload=()=>{image.style.opacity='1';initial.hidden=true;};image.onerror=()=>{attempt++;if(attempt<sources.length)image.src=sources[attempt];else{image.hidden=true;initial.hidden=false;}};image.src=sources[0];picture.append(initial,image);card.append(picture,caption);return card;
+  initial.append(icon('book'));const sources=siteIconSources(entry.url);let attempt=0;image.className='digital-site-image';image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.style.opacity='0';image.onload=()=>{image.style.opacity='1';initial.hidden=true;};image.onerror=()=>{attempt++;if(attempt<sources.length)image.src=sources[attempt];else{image.hidden=true;initial.hidden=false;}};image.src=sources[0];picture.append(initial,image);card.append(picture,caption);return card;
  }));
 }
 function renderDigitalLibraries(){
@@ -254,6 +254,7 @@ try{const token=loadConnection();if(token)connectGitHub(token).catch(error=>sync
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&githubClient)checkGitHub();});window.addEventListener('pageshow',()=>{if(githubClient)checkGitHub();});
 
 installPullRefresh();
+
 
 
 

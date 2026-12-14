@@ -5,7 +5,8 @@ export function installPullRefresh({doc=document,win=window,onRefresh=()=>win.lo
  const blocked=()=>Boolean(doc.querySelector('dialog[open]'))||Boolean(doc.activeElement?.closest('input,textarea,select,[contenteditable="true"]'));
  const reset=()=>{start=null;distance=0;if(!refreshing){indicator.hidden=true;indicator.classList.remove('ready');}};
  doc.addEventListener('touchstart',event=>{
-  reset();if(refreshing||event.touches.length!==1||win.scrollY>0||blocked()||event.target.closest('input,textarea,select,button,a,[contenteditable="true"]'))return;
+  reset();let ancestor=event.target;while(ancestor){if(ancestor.scrollTop>0)return;ancestor=ancestor.parentElement;}
+  if(refreshing||event.touches.length!==1||win.scrollY>0||blocked()||event.target.closest('input,textarea,select,button,a,[contenteditable="true"]'))return;
   const touch=event.touches[0];start={x:touch.clientX,y:touch.clientY,id:touch.identifier};
  },{passive:true});
  doc.addEventListener('touchmove',event=>{
@@ -25,3 +26,4 @@ export function installPullRefresh({doc=document,win=window,onRefresh=()=>win.lo
  },{passive:true});
  doc.addEventListener('touchcancel',reset,{passive:true});
 }
+
