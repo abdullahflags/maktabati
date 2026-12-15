@@ -1,3 +1,4 @@
+import {installHomeLayout} from './home-layout.mjs?v=20261215-approved';
 import {ARCHIVABLE_SHEETS,libraryExtras,libraryContent,researchItem,researchNote,withResearchNote,archiveResearch,restoreResearch,nextCatalogId,catalogSeed,normalizeLibraryUrl,rekeyResearchNotes,siteIconSources} from './library-features.mjs?v=20261214-compact-final';
 import {installPullRefresh} from './pull-refresh.mjs?v=20261214-compact-final';
 import {rememberConnection,loadConnection,forgetConnection} from './github-connection.mjs?v=20261125-29';
@@ -168,17 +169,26 @@ function startResearchTransfer(sheetName,rowIndex){try{const seed=catalogSeed(st
 function resetDigitalForm(){digitalEditing=null;$('digital-form').reset();$('digital-form-title').textContent='إضافة مكتبة';$('digital-save').textContent='إضافة';$('digital-cancel').hidden=true;$('digital-error').textContent='';}
 function openDigitalLibraries(mode){resetDigitalForm();$('digital-dialog').dataset.mode=mode;renderDigitalLibraries();if(!$('digital-dialog').open)open('digital-dialog');if(mode==='add'){$('digital-cancel').hidden=false;$('digital-cancel').textContent='العودة للقائمة';$('digital-name').focus();}}
 function renderDigitalGrid(){
- const grid=$('digital-grid'),entries=state.digitalLibraries.slice(0,8);document.body.classList.toggle('has-digital-links',entries.length>0);grid.setAttribute('aria-label','المكتبات الرقمية، '+num(entries.length)+' من '+num(state.digitalLibraries.length));$('digital-home-empty').hidden=entries.length>0;
+ const grid=$('digital-grid'),entries=state.digitalLibraries.slice(0,5);document.body.classList.toggle('has-digital-links',entries.length>0);grid.style.setProperty('--digital-columns',String(Math.max(1,entries.length)));grid.setAttribute('aria-label','المكتبات الرقمية في صف واحد، '+num(entries.length)+' من '+num(state.digitalLibraries.length));$('digital-home-empty').hidden=entries.length>0;
  grid.replaceChildren(...entries.map(entry=>{
   const card=el('a',undefined,'digital-site'),picture=el('span',undefined,'digital-site-icon'),initial=el('span',undefined,'digital-site-initial'),image=el('img'),caption=el('span',entry.name,'digital-site-title');
   card.href=entry.url;card.target='_blank';card.rel='noopener noreferrer';card.referrerPolicy='no-referrer';card.setAttribute('aria-label',entry.name);card.title=entry.name;
   initial.append(icon('book'));const sources=siteIconSources(entry.url);let attempt=0;image.className='digital-site-image';image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.style.opacity='0';image.onload=()=>{image.style.opacity='1';initial.hidden=true;};image.onerror=()=>{attempt++;if(attempt<sources.length)image.src=sources[attempt];else{image.hidden=true;initial.hidden=false;}};image.src=sources[0];picture.append(initial,image);card.append(picture,caption);return card;
  }));
 }
+function moveDigitalLibrary(id,direction){
+ const entries=[...state.digitalLibraries],index=entries.findIndex(entry=>entry.id===id),target=index+direction;
+ if(index<0||target<0||target>=entries.length)return;
+ [entries[index],entries[target]]=[entries[target],entries[index]];
+ commitLibrary({...state,digitalLibraries:entries});
+ const button=$('digital-list').querySelector('[data-library-id="'+CSS.escape(id)+'"][data-direction="'+direction+'"]');
+ if(button&&!button.disabled)button.focus();
+}
 function renderDigitalLibraries(){
  renderDigitalGrid();$('digital-count').textContent=num(state.digitalLibraries.length);const list=$('digital-list');
- list.replaceChildren(...state.digitalLibraries.map(entry=>{
+ list.replaceChildren(...state.digitalLibraries.map((entry,index)=>{
   const row=el('div',undefined,'digital-item'),link=el('a',undefined,'digital-library-link'),actions=el('div',undefined,'digital-item-actions');link.href=entry.url;link.target='_blank';link.rel='noopener noreferrer';link.append(el('strong',entry.name),el('small',new URL(entry.url).hostname));
+  for(const [direction,label] of [[-1,'تقديم'],[1,'تأخير']]){const button=researchAction(label+' '+entry.name,direction<0?'arrow-up':'arrow-down',()=>{try{moveDigitalLibrary(entry.id,direction);}catch(error){$('digital-error').textContent=error.message;}});button.disabled=direction<0?index===0:index===state.digitalLibraries.length-1;button.dataset.libraryId=entry.id;button.dataset.direction=direction;actions.append(button);}
   actions.append(researchAction('تعديل '+entry.name,'edit',()=>{digitalEditing=entry.id;$('digital-dialog').dataset.mode='edit';$('digital-form-title').textContent='تعديل المكتبة';$('digital-save').textContent='حفظ التعديل';$('digital-cancel').hidden=false;$('digital-name').value=entry.name;$('digital-url').value=entry.url;$('digital-error').textContent='';$('digital-name').focus();}),researchAction('حذف '+entry.name,'close',()=>{if(!confirm('حذف رابط «'+entry.name+'»؟'))return;try{commitLibrary({...state,digitalLibraries:state.digitalLibraries.filter(e=>e.id!==entry.id)});if(digitalEditing===entry.id)resetDigitalForm();}catch(error){$('digital-error').textContent=error.message;}}));row.append(link,actions);return row;
  }));if(!state.digitalLibraries.length)list.append(el('p','أضف اسم المكتبة الرقمية ورابطها للوصول إليها بسهولة.','empty'));
 }
@@ -188,7 +198,7 @@ $('digital-dialog-add').onclick=()=>openDigitalLibraries('add');
 $('digital-cancel').onclick=()=>{resetDigitalForm();$('digital-dialog').dataset.mode='list';};
 $('digital-form').onsubmit=event=>{event.preventDefault();try{const name=clean($('digital-name').value),url=normalizeLibraryUrl($('digital-url').value);if(!name)throw Error('أدخل اسم الجهة.');if(state.digitalLibraries.some(e=>e.id!==digitalEditing&&e.url===url))throw Error('هذا الرابط موجود في القائمة بالفعل.');const entry={id:digitalEditing||crypto.randomUUID(),name,url},entries=digitalEditing?state.digitalLibraries.map(e=>e.id===digitalEditing?entry:e):[...state.digitalLibraries,entry];commitLibrary({...state,digitalLibraries:entries});resetDigitalForm();$('digital-dialog').dataset.mode='list';}catch(error){$('digital-error').textContent=error.message;}};
 
-refresh();if(saved&&saved.dirty&&saved.baseVersion!==source.version&&!restoringConnection)open('source-dialog');
+refresh();installHomeLayout();if(saved&&saved.dirty&&saved.baseVersion!==source.version&&!restoringConnection)open('source-dialog');
 
 $('delete-record').onclick=()=>{if(!editing)return;const record=state.records.find(r=>r.id===editing);if(!record||!confirm('حذف «'+record.title+'» من الفهرس؟'))return;try{localStorage.setItem(BACKUP,JSON.stringify(state));commit(state.records.filter(r=>r.id!==editing));$('edit-dialog').close();toast('حُذفت المادة. يمكنك التراجع من الملفات والحفظ.')}catch(error){$('edit-error').textContent=error.message;}};
 $('delete-acquisition').onclick=()=>{if(!acquisitionEditing)return;const {sheetName,rowIndex}=acquisitionEditing,aux=structuredClone(state.auxiliary),sheet=aux.find(s=>s.name===sheetName),grid=acquisitionGrid(sheet),item=grid.items.find(r=>r.rowIndex===rowIndex);if(!item||!confirm('حذف «'+clean(item.values[grid.keyIndex])+'» من القائمة؟'))return;try{localStorage.setItem(BACKUP,JSON.stringify(state));grid.headers.forEach((_,i)=>sheet.rows[rowIndex][grid.followIndex+i]=null);commitLibrary(rekeyResearchNotes(state,{...state,auxiliary:aux},sheetName));$('acquisition-edit-dialog').close();toast('حُذف السجل. يمكنك التراجع من الملفات والحفظ.')}catch(error){$('acquisition-edit-error').textContent=error.message;}};
