@@ -147,7 +147,10 @@
 /* Approved compact draft: four shortcuts per row and a fixed upper photo space. */
 :root{--library-photo-space:150px}
 .hero{padding-top:var(--library-photo-space);padding-bottom:20px;align-items:flex-start}
-.hero-copy,.has-digital-links .hero-copy{max-height:100%;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin}
+.hero-copy,.has-digital-links .hero-copy{display:block;height:auto!important;max-height:100%;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin}
+/* Sections keep their full natural height instead of shrinking over each other. */
+.hero-copy>.topics-section{display:flow-root;flex:none;height:auto;min-height:auto}
+.hero-copy>.home-digital-section{display:flow-root;flex:none;height:auto;min-height:auto;position:static;clear:both}
 .digital-site-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 5px}
 .digital-site{gap:5px;padding:5px 2px}
 .digital-site-icon{width:34px;height:34px}
